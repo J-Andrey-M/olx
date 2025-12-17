@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerador Master - Estoque Completo</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; padding: 20px; background-color: #eef2f5; color: #333; }
+        .container { max-width: 900px; margin: 0 auto; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
+        
+        h2 { text-align: center; color: #2c3e50; margin-bottom: 20px; }
+        
+        .row { display: flex; gap: 15px; margin-bottom: 15px; }
+        .col { flex: 1; }
+
+        label { display: block; margin-bottom: 5px; font-weight: 600; font-size: 0.9em; color: #555; }
+        select, input, textarea { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 6px; box-sizing: border-box; font-size: 14px; transition: 0.3s; }
+        select:focus, input:focus, textarea:focus { border-color: #007bff; outline: none; box-shadow: 0 0 5px rgba(0,123,255,0.2); }
+
+        /* Área de Seleção e Gestão */
+        .manager-area { background-color: #e3f2fd; padding: 20px; border-radius: 8px; border: 1px solid #90caf9; margin-bottom: 25px; }
+        .manager-buttons { display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+        
+        .btn-manage { padding: 10px 15px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; color: white; font-size: 13px; flex: 1; }
+        .btn-save { background-color: #0d6efd; } /* Azul */
+        .btn-new { background-color: #198754; } /* Verde */
+        .btn-del { background-color: #dc3545; } /* Vermelho */
+        .btn-reset { background-color: #ffc107; color: #333; } /* Amarelo */
+        .btn-manage:hover { opacity: 0.9; }
+
+        textarea { height: 150px; font-family: monospace; white-space: pre-wrap; }
+        
+        /* Área de Geração Final */
+        .generate-area { border-top: 2px solid #eee; margin-top: 30px; padding-top: 20px; }
+        .btn-area { display: flex; gap: 10px; margin-top: 10px; }
+        
+        .btn-big { flex: 1; padding: 15px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 16px; color: white; }
+        .btn-gerar { background-color: #6610f2; } /* Roxo */
+        .btn-gerar:hover { background-color: #520dc2; }
+        .btn-copiar { background-color: #28a745; margin-top: 10px; width: 100%; }
+
+        #id_produto_oculto { display: none; } 
+
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>🚀 Gerador de Anúncios (Banco de Dados Completo)</h2>
+
+    <div class="manager-area">
+        <label>📂 Selecione um Produto para Editar ou Gerar:</label>
+        <select id="presetSelect" onchange="carregarProduto()">
+            <option value="">-- Carregando estoque... --</option>
+        </select>
+
+        <div class="manager-buttons">
+            <button class="btn-manage btn-save" onclick="salvarEdicao()">💾 Salvar Alteração</button>
+            <button class="btn-manage btn-new" onclick="salvarComoNovo()">➕ Criar Novo</button>
+            <button class="btn-manage btn-del" onclick="excluirProduto()">🗑️ Excluir</button>
+            <button class="btn-manage btn-reset" onclick="restaurarPadroes()">🔄 Restaurar Originais</button>
+        </div>
+        <input type="text" id="id_produto_oculto" readonly>
+    </div>
+
+    <div class="row">
+        <div class="col">
+            <label>Título do Anúncio:</label>
+            <input type="text" id="titulo" placeholder="Ex: Mouse Gamer X...">
+        </div>
+        <div class="col">
+            <label>Tempo de Uso:</label>
+            <input type="text" id="tempoUso" placeholder="Ex: 3 meses, Novo...">
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col">
+            <label>Condição (1ª Linha):</label>
+            <select id="condicao">
+                <option value="*Funcionando em perfeitas condições!">Funcionando Perfeito</option>
+                <option value="*Produto novo!">Produto Novo</option>
+                <option value="*Produto usado!">Produto Usado</option>
+                <option value="*Usado e funcionando!">Usado e Funcionando</option>
+            </select>
+        </div>
+        <div class="col">
+            <label>Garantia / Teste:</label>
+            <input type="text" id="garantia" value="*Testado antes do envio!">
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col">
+            <label>Avisos de Pagamento/Entrega:</label>
+            <select id="avisos">
+                <option value="padrao">Padrão (Retirada + OLX Pay)</option>
+                <option value="avisoPrevio">Aviso Prévio (Não compre sem avisar)</option>
+                <option value="apenasRetirada">Apenas Retirada</option>
+            </select>
+        </div>
+    </div>
+
+    <label>Especificações (Lista com hífens):</label>
+    <textarea id="specs" placeholder="- Item 1&#10;- Item 2"></textarea>
+
+    <label>Conteúdo da Caixa:</label>
+    <textarea id="conteudo" style="height: 80px;" placeholder="- Item A&#10;- Item B"></textarea>
+
+    <div class="generate-area">
+        <button class="btn-big btn-gerar" onclick="gerarTextoFinal()">⚡ Gerar Texto para OLX</button>
+        
+        <br><br>
+        <label>Resultado Final:</label>
+        <textarea id="resultadoFinal" style="height: 250px;"></textarea>
+        <button class="btn-big btn-copiar" onclick="copiar()">Copiar Resultado</button>
+    </div>
+
+</div>
+
+<script>
+    // --- SEU BANCO DE DADOS COMPLETO ---
+    const dadosPadrao = {
+        "ryzen5500": { 
+            titulo: "Processador AMD Ryzen 5 5500", 
+            tempoUso: "Usado por uns 3 meses", 
+            condicao: "*Funcionando em perfeitas condições!", 
+            specs: "- Marca: AMD\n- Nº de núcleos de CPU: 6\n- Nº de threads: 12\n- Versão do PCI Express: PCIe 3.0\n- Clock de Max Boost: Até 4.2 GHz\n- Clock básico: 3.6GHz\n- Cachê L1 total: 64 KB\n- Cachê L2 total: 512 KB \n- Cachê L3 total: 16 MB\n- TDP Padrão: 65W\n- TSMC 7nm FinFET\n- CPU Socket: AM4\n- Temps máx: 90°C\n\nOBS: caso tenha interesse em overclock com boa temperatura e baixa tensão para não comprometer a vida do processador. A minha unidade pega um clock de 4.45 mhz com tensão de 1.320!\nMas só faça isso se souber e tiver um bom air cooler ou water cooler!", 
+            conteudo: "" 
+        },
+        "ryzen5600": { 
+            titulo: "Processador AMD Ryzen 5 5600", 
+            tempoUso: "Usado por uns 3 meses", 
+            condicao: "*Funcionando em perfeitas condições!", 
+            specs: "- Marca: AMD\n- Nº de núcleos de CPU: 6\n- Nº de threads: 12\n- Versão do PCI Express: PCIe 4.0\n- Clock de Max Boost: Até 4.4 GHz\n- Clock básico: 3.5GHz\n- Cachê L1 total: 64 KB\n- Cachê L2 total: 512 KB \n- Cachê L3 total: 16 MB\n- TDP Padrão: 65W\n- TSMC 7nm FinFET\n- CPU Socket: AM4\n- Temps máx: 95°C", 
+            conteudo: "" 
+        },
+        "monitorDuex": { 
+            titulo: "Monitor Gamer Duex 27 2K 165hz/180hz", 
+            tempoUso: "Usado por uns 4 meses", 
+            condicao: "*Funcionando em perfeitas condições!", 
+            garantia: "*Uns 8 meses de garantia da terabyte!", 
+            specs: "-Tamanho da tela: 27\n-Resolução: 2560 px x 1440 px\n-Taxa de atualização: 180 Hz\n-Tipo de resolução: Quad HD\n-Tipo de tela: LED\n-Antirreflexo\n-Contraste: 1000:01\n-Brilho: 300 cd/m²\n-Tecnologias de sincronização: FreeSync e G-Sync\n-Tipo de painel: IPS\n-Conexões: HDMI e DP\n-Tempo de resposta: 1ms\n-SRGB 112\n-2x Displayport\n-2x HDMI 2.1", 
+            conteudo: "-Monitor\n-Pés de fixação original\n-Manual" 
+        },
+        "mouseAjazz": { 
+            titulo: "Mouse Ajazz 179 Pro", 
+            tempoUso: "Usado por uns 20 dias", 
+            condicao: "*Funcionando em perfeitas condições!", 
+            specs: "-Sensor PAW 3395\n-IPS 650\n-Polling rate 8000\n-Até 26.000 de DPI\n-56 gramas\n-Cabo de 1.5m\n-Bluetooth 5.2\n-2.4 GHz\n-Software\n-Macro\n-2 botões extras\n-Switches Huano (100 milhões de cliques)", 
+            conteudo: "-Mouse\n-Dock de carregamento \n-Cabo USB\n-Manual" 
+        },
+        "ramAsgard": { 
+            titulo: "Memória RAM DDR4 Asgard 16GB 3600mhz", 
+            tempoUso: "Usada por uns 4 meses", 
+            condicao: "*Funcionando em perfeitas condições!", 
+            specs: "-Capacidade: 16GB (2 X 8gb) \n-Frequência 3600 mhz\n-CL18\n-XMP 2.0\n-Suporta AMD e Intel\n-Suportam overclock\n-Tensão de 1.35V\n-Tipo memória: DDR4 \n-Dissipador de calor", 
+            conteudo: "" 
+        },
+        "fonteMancer": { 
+            titulo: "Fonte Mancer 500w 80Plus e PFC Ativo", 
+            tempoUso: "Usado e funcionando", 
+            condicao: "*Acho que ela está com coil whine!", 
+            avisos: "avisoPrevio", 
+            specs: "-80 plus bronze \n-PFC ativo\n-400w/500w\n-Marca: Mancer\n-Formato ATX\n-Proteções: SCP, OCP, OVP e OPP\n\nConectores:\n1 x Conector ATX 24 Pinos\n1 x Conector EPS 8 Pinos\n2 x Conectores PCIe 6 + 2 Pinos\n2 x Conectores Molex 4 Pinos\n7 x Conectores SATA", 
+            conteudo: "" 
+        },
+        "gabineteVhagar": { 
+            titulo: "Gabinete Gamer Aquário SuperFrame Vhagar", 
+            tempoUso: "Produto usado por uns 20 dias", 
+            condicao: "*Funcionando em perfeitas condições", 
+            garantia: "*Um ano de garantia da terabyte!", 
+            avisos: "avisoPrevio", 
+            specs: "-Cor Preto\n-Formato: aquário\n-Painel frontal: botão Power, 2x USB 3.0, 1x USB-C,  1x Botão Reset e P3!\n-Tamanho: ATX\n-Placas mãe suportadas: ATX, micro-ATX e mini-ITX!\n-Suporte ate 10 fans\n-Suporte a water cooler de até 360mm\n-Suporta placa de vídeo de até 400mm\n-Tampa de vidro temperado\n-Dimensões do gabinete: 420x285x410mm \n-Não acompanha fans", 
+            conteudo: "-Gabinete \n-Parafusos de fixação\n-Presilhas para organização dos cabos" 
+        },
+        "tecladoRibbon": { 
+            titulo: "Teclado Mecânico Gamer Superframe Ribbon RGB", 
+            tempoUso: "Usado por uns 20 dias", 
+            condicao: "*Funcionando em perfeitas condições!", 
+            garantia: "*Ainda na garantia!", 
+            specs: "-Led RGB\n-Formato 75%\n-Teclas em ABS\n-Anti ghosting\n-Infinidades de efeitos de luz\n-Switch red\n-Hot swap\n-Switch lubrificado segundo o fabricante\n-Padrão internacional\n-Cabo removível\n-Keycaps Doubleshot\n-Teclas retro iluminadas", 
+            conteudo: "-Teclado\n-Switch extras\n-Removedor de Keycaps\n-Manual de instruções\n-Removedor de switch \n-Cabo USB" 
+        },
+        "tecladoMachenike": { 
+            titulo: "Teclado Gamer Mecânico Machenike K500-B61", 
+            tempoUso: "Novo", 
+            condicao: "*Produto novo!", 
+            garantia: "*3 meses de garantia!", 
+            specs: "-Led RGB\n-Formato 60%\n-Teclas em ABS\n-Anti ghosting\n-Infinidades de efeitos de luz\n-Switch red\n-Hot swap\n-Padrão internacional\n-Cabo removível\n-Keycaps Doubleshot\n-Teclas retro iluminadas\n-Software", 
+            conteudo: "-Teclado\n-Switch extras\n-Removedor de Keycaps\n-Manual de instruções\n-Removedor de switch \n-Cabo USB" 
+        },
+        "rx7600": { 
+            titulo: "Placa de Vídeo Asus RX 7600 OC", 
+            tempoUso: "Produto usado", 
+            condicao: "*Funcionando em perfeitas condições!", 
+            garantia: "*Ainda na garantia! (Comprada 20/07/2025)", 
+            avisos: "avisoPrevio", 
+            specs: "-8Gb de VRAM\n-PCI Express 4.0\n-OpenGL 4.6\n-1x HDMI\n-3 DisplayPort\n-Backplate de metal\n-Tipo de memoria GDDR6\n-2048 Unidades de processamento\n-TDP 165 W\n-Clock base 1720 MHz \n-Clock boost 2.695 MHz \n-Clock OC boost 2.715", 
+            conteudo: "" 
+        },
+        "gamesirNovaLite": { 
+            titulo: "Controle GameSir Nova Lite", 
+            tempoUso: "Produto novo", 
+            condicao: "*Produto novo!", 
+            garantia: "*3 meses de garantia!", 
+            specs: "-Analógicos Hall Effect\n-Dongle 2.4 GHZ\n-Motor de vibração\n-Compatível com Pc, celular e switch\n-Bluetooth\n-Cor preta", 
+            conteudo: "-Controle\n-Dongle 2.4 GHZ\n-Case de proteção" 
+        },
+        "gamesirCyclone2": { 
+            titulo: "Controle GameSir Cyclone 2 TMR", 
+            tempoUso: "Produto novo", 
+            condicao: "*Produto novo!", 
+            garantia: "*2 meses de garantia!", 
+            specs: "-Analógicos TMR (melhor que os Hall Effect)\n-Dongle 2.4 GHZ\n-Polling rate de 1000hz\n-Gatilho Hall Effect \n-Gatilhos com opção de clicks\n-Motor de vibração\n-Giroscópio \n-Compatível com Pc, celular e switch\n-Bluetooth\n-Dock de carregamento com RGB\n-Cor preta\n-Software\n-Botões ABXY de micro switch\n-Entrada P3\n-RGB configurável\n-Botões macro configuráveis", 
+            conteudo: "-Controle\n-Dongle 2.4 GHZ\n-Manuais\n-Dock de carregamento\n-Cabo tipo C" 
+        },
+        "gamesirSuperNova": { 
+            titulo: "Controle GameSir Super Nova", 
+            tempoUso: "Produto novo", 
+            condicao: "*Produto novo!", 
+            garantia: "*2 meses de garantia!", 
+            specs: "-Analógicos Hall Effect\n-Dongle 2.4 GHZ\n-Polling rate de 1000hz\n-Gatilho Hall Effect \n-Gatilhos com atuação configurável\n-Motor de vibração\n-Giroscópio \n-Compatível com Pc, celular e switch\n-Bluetooth\n-Dock de carregamento com RGB\n-Cor preta com azul\n-Botões ABXY com posição personalizável\n-RGB com vários modos\n-Botões macro configuráveis\n-Faceplate magnética e personalizável\n-Aplicativo para configurar o controle", 
+            conteudo: "-Controle\n-Dongle 2.4 GHZ\n-Manuais\n-Dock de carregamento\n-Cabo tipo C" 
+        },
+        "easySmxX05": { 
+            titulo: "Controle EasySMX X05 Pro", 
+            tempoUso: "Produto novo", 
+            condicao: "*Produto novo!", 
+            garantia: "*3 meses de garantia!", 
+            specs: "-Analógicos Hall Effect\n-Gatilhos Hall Effect \n-Dongle 2.4 GHZ\n-Led configurável\n-Motor de vibração\n-Compatível com Pc, celular e switch\n-Bluetooth\n-Sem fio(wireless)", 
+            conteudo: "-Controle\n-Dongle 2.4 GHZ\n-Cabo USB C\n-Protetores de analógicos\n-Manual" 
+        },
+        "machenikeG1": { 
+            titulo: "Controle Machenike G1", 
+            tempoUso: "Produto novo", 
+            condicao: "*Produto novo!", 
+            garantia: "*2 meses de garantia!", 
+            specs: "-Analógicos Hall Effect\n-Gatilhos Hall Effect \n-Dongle 2.4 GHZ\n-Bluetooth 5.0\n-Motor de vibração\n-Compatível com Pc, celular e switch\n-Bluetooth\n-Sem fio(wireless)\n-Polling rate 1000 Hz", 
+            conteudo: "-Controle\n-Dongle 2.4 GHZ\n-Cabo USB C\n-Cartão de vpn (duração limitada)\n-Manual" 
+        },
+        "wcKmex": { 
+            titulo: "Water Cooler Gamer K-mex Wac7 240mm", 
+            tempoUso: "Usada por uns 4 meses", 
+            condicao: "*Produto usado!", 
+            garantia: "*Confira o estado nas fotos!", 
+            specs: "-Suporte a processadores com consumo de até 240w\n-Soquete (Amd): Am4/am5/am3\n-Soquete Intel: Lga1700... e outros\n-Conector Da Ventoinha: 4 Pin\n-Velocidade: 800-1800 Rpm\n-Tipo De Rolamento: Hydro Bearing\n\nOBS: A bomba faz um barulho, mas resfria normal. ESTEJA CIENTE.", 
+            conteudo: "-Water Cooler\n-Manual\n-Parafusos de fixação\n-2x fans de 120mm" 
+        },
+        "headsetFifine": { 
+            titulo: "Headset Fifine H9", 
+            tempoUso: "Usado", 
+            condicao: "*Usado e funcionando em perfeitas condições!", 
+            garantia: "*Esteja ciente que o courino descascou!", 
+            avisos: "avisoPrevio", 
+            specs: "-Surround 7.1\n-Driver de 50mm\n-P3 e USB\n-Cabo de 1.8 m\n-Microfone removível\n-Cabo revestido\n-Microfone reclinável", 
+            conteudo: "-Headset\n-Placa de audio\n-Manual\n-Microfone" 
+        },
+        "cadeiraOffice": { 
+            titulo: "Cadeira de Escritório Dr. Office Work Pro", 
+            tempoUso: "Cadeira Nova", 
+            condicao: "*Cadeira Nova!", 
+            garantia: "*Garantia de um ano da terabyte!", 
+            specs: "-Acabamento em mesh e tecido\n-Peso máximo suportado de até 120kg\n-Gaslift classe 3\n-Ajustes de braços 2D\n-Espuma de assento moldada", 
+            conteudo: "-Cadeira\n-Chave de parafusar\n-Manual" 
+        }
+    };
+
+    // Usaremos uma nova chave para forçar a atualização e não pegar o teste antigo
+    const STORAGE_KEY = 'meusProdutos_EstoqueFull';
+    let bancoDeDados = {};
+
+    window.onload = function() {
+        const salvo = localStorage.getItem(STORAGE_KEY);
+        
+        if (salvo) {
+            bancoDeDados = JSON.parse(salvo);
+        } else {
+            bancoDeDados = dadosPadrao;
+            salvarNoNavegador();
+        }
+        
+        atualizarSelect();
+    };
+
+    function salvarNoNavegador() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(bancoDeDados));
+    }
+
+    function atualizarSelect() {
+        const select = document.getElementById('presetSelect');
+        const idAtual = select.value;
+        
+        select.innerHTML = '<option value="">-- Selecione um produto... --</option>';
+
+        const chaves = Object.keys(bancoDeDados).sort((a, b) => {
+            return bancoDeDados[a].titulo.localeCompare(bancoDeDados[b].titulo);
+        });
+
+        chaves.forEach(key => {
+            const prod = bancoDeDados[key];
+            const option = document.createElement('option');
+            option.value = key;
+            option.text = prod.titulo;
+            select.appendChild(option);
+        });
+
+        if (bancoDeDados[idAtual]) {
+            select.value = idAtual;
+        }
+    }
+
+    function carregarProduto() {
+        const id = document.getElementById('presetSelect').value;
+        if (!id) return;
+        const dados = bancoDeDados[id];
+        
+        document.getElementById('id_produto_oculto').value = id;
+        document.getElementById('titulo').value = dados.titulo || "";
+        document.getElementById('tempoUso').value = dados.tempoUso || "";
+        document.getElementById('condicao').value = dados.condicao || "*Funcionando em perfeitas condições!";
+        document.getElementById('garantia').value = dados.garantia || "*Testado antes do envio!";
+        document.getElementById('avisos').value = dados.avisos || "padrao";
+        document.getElementById('specs').value = dados.specs || "";
+        document.getElementById('conteudo').value = dados.conteudo || "";
+    }
+
+    function getDadosDoFormulario() {
+        return {
+            titulo: document.getElementById('titulo').value,
+            tempoUso: document.getElementById('tempoUso').value,
+            condicao: document.getElementById('condicao').value,
+            garantia: document.getElementById('garantia').value,
+            avisos: document.getElementById('avisos').value,
+            specs: document.getElementById('specs').value,
+            conteudo: document.getElementById('conteudo').value
+        };
+    }
+
+    function salvarEdicao() {
+        const id = document.getElementById('id_produto_oculto').value;
+        if (!id || !bancoDeDados[id]) {
+            alert("Selecione um produto existente para editar.");
+            return;
+        }
+        bancoDeDados[id] = getDadosDoFormulario();
+        salvarNoNavegador();
+        atualizarSelect();
+        alert("Alterações salvas!");
+    }
+
+    function salvarComoNovo() {
+        const dados = getDadosDoFormulario();
+        if (!dados.titulo) {
+            alert("O produto precisa de um título.");
+            return;
+        }
+        const novoId = "prod_" + Date.now();
+        bancoDeDados[novoId] = dados;
+        salvarNoNavegador();
+        atualizarSelect();
+        
+        document.getElementById('presetSelect').value = novoId;
+        document.getElementById('id_produto_oculto').value = novoId;
+        alert("Novo produto criado!");
+    }
+
+    function excluirProduto() {
+        const id = document.getElementById('presetSelect').value;
+        if (!id) return alert("Selecione algo para excluir.");
+
+        if (confirm("Tem certeza que deseja excluir?")) {
+            delete bancoDeDados[id];
+            salvarNoNavegador();
+            atualizarSelect();
+            limparFormulario();
+        }
+    }
+
+    // Função de Emergência: Caso você faça bagunça, clica aqui e volta tudo ao original
+    function restaurarPadroes() {
+        if(confirm("Isso vai apagar todas as suas edições e voltar para a lista original completa. Confirmar?")) {
+            bancoDeDados = dadosPadrao;
+            salvarNoNavegador();
+            atualizarSelect();
+            limparFormulario();
+            alert("Banco de dados restaurado!");
+        }
+    }
+
+    function limparFormulario() {
+        document.getElementById('presetSelect').value = "";
+        document.getElementById('id_produto_oculto').value = "";
+        document.getElementById('titulo').value = "";
+        document.getElementById('specs').value = "";
+        document.getElementById('conteudo').value = "";
+        document.getElementById('resultadoFinal').value = "";
+    }
+
+    function gerarTextoFinal() {
+        const dados = getDadosDoFormulario();
+        const tituloUpper = dados.titulo.toUpperCase();
+
+        let texto = `${tituloUpper}\n\n`;
+        texto += `${dados.condicao}\n`;
+        if (dados.garantia) texto += `${dados.garantia}\n`;
+        if (dados.tempoUso) texto += `*${dados.tempoUso}!\n`;
+        texto += `*Já esta no menor preço, não insista!\n`;
+        
+        if (dados.avisos === 'padrao') {
+            texto += `*Retirada no meu endereço(Conj. Ceará) ou entrega via OLX pay!\n`;
+            texto += `*Aceito pagamento parcelado via olx pay, link de pagamento e maquininha!`;
+        } else if (dados.avisos === 'avisoPrevio') {
+            texto += `*Retirada no meu endereço(Conj. Ceará) ou entrega via OLX pay!\n`;
+            texto += `*NAO COMPRE VIA OLX PAY SEM ME COMUNICAR ANTES!\n`;
+            texto += `*Aceito pagamento parcelado via olx pay, link de pagamento e maquininha!`;
+        } else if (dados.avisos === 'apenasRetirada') {
+            texto += `*Retirada no meu endereço(Conj. Ceará)!\n`;
+            texto += `*Aceito pagamento parcelado via olx pay, link de pagamento e maquininha!`;
+        }
+
+        texto += `\n\nEspecificações:\n${dados.specs}`;
+        if (dados.conteudo) texto += `\n\nConteúdo da caixa:\n${dados.conteudo}`;
+        
+        document.getElementById('resultadoFinal').value = texto;
+    }
+
+    function copiar() {
+        const area = document.getElementById('resultadoFinal');
+        area.select();
+        document.execCommand('copy');
+        alert("Copiado com sucesso!");
+    }
+</script>
+
+</body>
+</html>
